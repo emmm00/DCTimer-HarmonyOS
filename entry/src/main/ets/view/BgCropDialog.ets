@@ -57,14 +57,20 @@ export struct BgCropDialog {
 
   async loadImageSize(): Promise<void> {
     try {
-      const srcFile: fileIo.File = fileIo.openSync(this.srcUri, fileIo.OpenMode.READ_ONLY);
-      const source: image.ImageSource = image.createImageSource(srcFile.fd);
-      const info: image.ImageInfo = await source.getImageInfo();
-      this.imgW0 = info.size.width;
-      this.imgH0 = info.size.height;
-      this.coverScale = Math.max(this.winW / this.imgW0, this.winH / this.imgH0);
-      await source.release();
-      fileIo.closeSync(srcFile);
+      const srcFile: fileIo.File = await fileIo.open(this.srcUri, fileIo.OpenMode.READ_ONLY);
+      try {
+        const source: image.ImageSource = image.createImageSource(srcFile.fd);
+        try {
+          const info: image.ImageInfo = await source.getImageInfo();
+          this.imgW0 = info.size.width;
+          this.imgH0 = info.size.height;
+          this.coverScale = Math.max(this.winW / this.imgW0, this.winH / this.imgH0);
+        } finally {
+          await source.release();
+        }
+      } finally {
+        await fileIo.close(srcFile);
+      }
       this.loading = false;
     } catch (err) {
       this.loadError = true;
